@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101716" />
+    <title>Ржавый сектор</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="game" aria-label="Трёхмерная игровая арена"></main>
+
+    <div id="hud" class="hud" hidden>
+      <div class="hud-block hud-objective">
+        <span class="hud-label">Текущая задача</span>
+        <strong>Уничтожить всех роботов</strong>
+      </div>
+      <div class="hud-block hud-wave">
+        <span class="hud-label">Волна <strong id="wave-value">1</strong></span>
+        <strong id="wave-status">Начало через 5</strong>
+        <span class="hud-label hud-score">Счёт <strong id="score-value">000000</strong></span>
+      </div>
+      <div class="hud-block hud-location">
+        <span class="status-dot"></span>
+        <div>
+          <span class="hud-label">Заброшенный завод</span>
+          <strong>Сектор 07</strong>
+        </div>
+      </div>
+      <div id="ammo-panel" class="ammo-panel">
+        <span id="weapon-name" class="hud-label">Автомат А-30</span>
+        <div class="ammo-row"><strong id="ammo-count">30</strong><span id="ammo-capacity">/ 30</span></div>
+        <div id="reload-text" class="reload-status"><kbd>R</kbd> перезарядка</div>
+        <div class="reload-track"><i id="reload-progress"></i></div>
+      </div>
+      <div class="health-panel">
+        <div class="health-row"><span class="hud-label">Здоровье</span><strong><span id="health-value">100</span> / 100</strong></div>
+        <div class="health-track"><i id="health-fill"></i></div>
+      </div>
+      <div class="hud-hint"><kbd>Esc</kbd> пауза</div>
+      <div id="wave-countdown" class="wave-countdown" hidden aria-live="polite">
+        <span>Волна <b id="countdown-wave">1</b> начинается</span>
+        <strong id="countdown-value">5</strong>
+        <small>Приготовьтесь</small>
+      </div>
+    </div>
+
+    <div id="crosshair" class="crosshair" hidden aria-hidden="true">
+      <span></span><span></span><span></span><span></span><i></i><b class="spread-circle"></b>
+    </div>
+
+    <div id="damage-vignette" aria-hidden="true"></div>
+
+    <div id="screen" class="screen">
+      <section id="start-screen" class="menu-panel" aria-labelledby="game-title">
+        <div class="menu-heading">
+          <div class="eyebrow"><span></span> Объект 07 // ночной режим</div>
+          <h1 id="game-title">Ржавый<br /><em>сектор</em></h1>
+          <p>
+            Заброшенный производственный цех. Старые станки, обломки
+            и лучи холодного света сквозь проломы в стенах и крыше.
+          </p>
+          <div class="mission-tag">Задача: пережить волны роботов</div>
+        </div>
+
+        <div class="menu-controls">
+          <span class="section-number">01 / Управление</span>
+          <h2>Подготовка к выходу</h2>
+          <dl class="controls-list">
+            <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Движение</dd></div>
+            <div><dt><kbd>Мышь</kbd></dt><dd>Осмотр</dd></div>
+            <div><dt><kbd>ЛКМ</kbd></dt><dd>Огонь / удар</dd></div>
+            <div><dt><kbd>ПКМ</kbd></dt><dd>Прицел автомата</dd></div>
+            <div><dt><kbd>R</kbd></dt><dd>Перезарядка</dd></div>
+            <div><dt><kbd>Колесо</kbd></dt><dd>Смена оружия</dd></div>
+            <div><dt><kbd>Shift</kbd></dt><dd>Быстрый бег</dd></div>
+            <div><dt><kbd>Пробел</kbd></dt><dd>Прыжок / подъём</dd></div>
+            <div><dt><kbd>Ctrl</kbd></dt><dd>Присесть</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Пауза</dd></div>
+          </dl>
+          <button id="start-button" class="primary-button" type="button">
+            <span>Войти в цех</span><b>→</b>
+          </button>
+          <p class="menu-note">Нажмите кнопку, чтобы захватить указатель мыши.</p>
+          <p class="stage-note">Пустой магазин перезаряжается автоматически. Длинная очередь увеличивает разброс и отдачу.</p>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="pause-panel" aria-labelledby="pause-title" hidden>
+        <div class="eyebrow"><span></span> Система приостановлена</div>
+        <h2 id="pause-title">Пауза</h2>
+        <p>Указатель мыши освобождён.</p>
+        <button id="resume-button" class="primary-button" type="button">
+          <span>Вернуться в цех</span><b>→</b>
+        </button>
+        <p class="menu-note">Для продолжения снова захватите указатель мыши.</p>
+      </section>
+
+      <section id="gameover-screen" class="pause-panel gameover-panel" aria-labelledby="gameover-title" hidden>
+        <div class="eyebrow"><span></span> Система отключена</div>
+        <h2 id="gameover-title">Цех потерян</h2>
+        <p>Роботы вывели вас из строя.</p>
+        <div class="results">
+          <div><span class="hud-label">Итоговый счёт</span><strong id="final-score">0</strong></div>
+          <div><span class="hud-label">Рекорд</span><strong id="high-score">0</strong></div>
+        </div>
+        <button id="restart-button" class="primary-button" type="button">
+          <span>Ещё раз</span><b>↻</b>
+        </button>
+        <p class="menu-note">Новая игра начнётся с первой волны.</p>
+      </section>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
